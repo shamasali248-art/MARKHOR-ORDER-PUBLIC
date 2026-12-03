@@ -137,8 +137,7 @@ const delivery = document.getElementById("type").selectedIndex === 0 ? Number(do
  if(type==='Entrega a domicilio'&&!address) return alert('Escribe la dirección de entrega.');
  const lines=cart.map(x=>{const p=products.find(p=>p.id===x.id);return `• ${x.qty}x ${p.name} (${x.size}) = ${money(x.qty*x.price)}`;}).join('%0A');
  const note = document.getElementById('orderNote').value.trim();
-const msg = `*NUEVO PEDIDO - MARKHOR*%0A$DIL0%0A%0ATotal: $DIL1%0ANombre: $DIL2%0ATeléfono: $DIL3%0ATipo: $DIL4%0ADirección: $DIL5%0APago: $DIL6%0ANotas: $DIL7`;
- window.open('https://wa.me/34614809001?text='+msg,'_blank');
+const msg = `*NUEVO PEDIDO - MARKHOR*%0A%0A${lines}%0A%0ATotal: ${money(finalTotal)}%0ANombre: ${name}%0ATeléfono: ${phone}%0ATipo: ${type}%0ADirección: ${address}%0APago: ${payment}%0ANotas: ${note}`; window.open('https://wa.me/34614809001?text='+msg,'_blank');
 }
 document.getElementById('search').addEventListener('input',()=>renderMenu());
 renderTabs(); renderMenu(cats[0]); renderCartBar();
