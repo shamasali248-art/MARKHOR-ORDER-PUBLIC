@@ -65,6 +65,8 @@ input,textarea{width:100%;padding:12px;border:1px solid #ccd7da;border-radius:11
   <select id="payment" style="width:100%;margin:5px 0 10px"><option>Efectivo</option><option>Tarjeta al recibir</option></select>
   <div class="small">Servicio a domicilio dentro de Llíria · pedido mínimo 10 €.</div>
   <button class="primary" onclick="sendOrder()">Enviar pedido por WhatsApp</button>
+  <label>Notas del pedido (opcional)</label>
+<textarea id="orderNote" rows="2" placeholder="¿Alguna petición especial?"></textarea>
   <button class="secondary" onclick="closeCart()">Seguir comprando</button>
  </div>
 </div>
@@ -134,7 +136,8 @@ function sendOrder(){
 const delivery = document.getElementById("type").selectedIndex === 0 ? Number(document.getElementById("zone").value) : 2;const finalTotal = total + delivery;
  if(type==='Entrega a domicilio'&&!address) return alert('Escribe la dirección de entrega.');
  const lines=cart.map(x=>{const p=products.find(p=>p.id===x.id);return `• ${x.qty}x ${p.name} (${x.size}) = ${money(x.qty*x.price)}`;}).join('%0A');
- const msg=`*NUEVO PEDIDO - MARKHOR*%0A%0A${lines}%0A%0A*Total: ${money(finalTotal)}*%0ANombre: ${name}%0ATeléfono: ${phone}%0ATipo: ${type}%0ADirección: ${address||'-'}%0APago: ${payment}`;
+ const note = document.getElementById('orderNote').value.trim();
+ const msg=`*NUEVO PEDIDO - MARKHOR*%0A%0A${lines}%0A%0A*Total: ${money(finalTotal)}*%0ANombre: ${name}%0ATeléfono: ${phone}%0ATipo: ${type}%0ADirección: ${address||'-'}%0APago: ${payment}`;%0ANotas: ${note || 'Sin notas'}
  window.open('https://wa.me/34614809001?text='+msg,'_blank');
 }
 document.getElementById('search').addEventListener('input',()=>renderMenu());
