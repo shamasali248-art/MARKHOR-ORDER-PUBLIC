@@ -86,29 +86,75 @@ function showCat(cat,btn){
  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); if(btn)btn.classList.add('active');
  renderMenu(cat);
 }
+
 function renderMenu(filter=null){
- const q=document.getElementById('search').value.toLowerCase();
- const shown=products.filter(p=>(!filter||p.cat===filter)&&((p.name+' '+p.desc).toLowerCase().includes(q)));
- let last='';
- document.getElementById('menu').innerHTML=shown.map(p=>{
-   const same=p.cat!==last; last=p.cat;
-   return `${same?`<div class="section">${p.cat}</div>`:''}
-   <div class="card">
-    <div style="flex:1"><div class="name">${p.name}</div><div class="desc">${p.desc}</div></div>
-    <div class="actions">
-      <select id="opt-${p.id}">${priceOptions(p)}</select>
-      <button class="add" onclick="add('${p.id}')">Añadir</button>
-    </div>
-   </div>`;
- }).join('') || '<p>No se encontraron productos.</p>';
+  const q=document.getElementById('search').value.toLowerCase();
+  const shown=products.filter(p=>(!filter||p.cat===filter)&&(p.name+' '+p.desc).toLowerCase().includes(q));
+  let last='';
+  document.getElementById('menu').innerHTML=shown.map(p=>{
+    const same=p.cat!==last; last=p.cat;
+    const taco=p.cat==='Taco Frances';
+    return `${same?`<div class="section">${p.cat}</div>`:''}
+    <div class="card">
+      <div style="flex:1">
+        <div class="name">${p.name}</div>
+        <div class="desc">${p.desc}</div>
+        ${taco?`
+          <div class="taco-options">
+            <b>Elige tus carnes (1-4)</b>
+            ${['Pollo','Carne picada','Nuggets','Falafel'].map(v=>`<label><input type="checkbox" class="meat-${p.id}" value="${v}"> ${v}</label>`).join('')}
+            <b>Elige tus salsas (varias)</b>
+            ${['Salsa blanca','Biggy','Andaluz','Brasil','Algeriana','Barbacoa','Ketchup','Salsa queso','Salsa mango','Samurai'].map(v=>`<label><input type="checkbox" class="sauce-${p.id}" value="${v}"> ${v}</label>`).join('')}
+            <b>Queso: incluido automáticamente</b>
+            <b>Acompañamiento (obligatorio)</b>
+            ${['Patata','Ensalada'].map(v=>`<label><input type="checkbox" class="side-${p.id}" value="${v}"> ${v}</label>`).join('')}<label><input type="checkbox" class="no-side-${p.id}" value="Sin acompañamiento"> Sin acompañamiento (+2€)</label>
+          </div>`:''}
+      </div>
+      <div class="actions">
+        <select id="opt-${p.id}">${priceOptions(p)}</select>
+        <button class="add" onclick="add('${p.id}')">Añadir</button>
+      </div>
+    </div>`;
+  }).join('') || '<p>No se encontraron productos.</p>';
 }
+
+
 function add(id){
- const p=products.find(x=>x.id===id); const sel=document.getElementById('opt-'+id);
- const size=sel.value; const price=Number(sel.selectedOptions[0].dataset.price);
- const key=id+'|'+size; const old=cart.find(x=>x.key===key);
- if(old) old.qty++; else cart.push({key,id,size,price,qty:1});
- save();
+  const p = products.find(x => x.id === id);
+  const sel = document.getElementById('opt-' + id);
+  const size = sel.value;
+  let price = Number(sel.selectedOptions[0].dataset.price);
+  let options = {};
+
+  if(p.cat === 'Taco Frances'){
+    const meats = [...document.querySelectorAll('.meat-' + id + ':checked')].map(x => x.value);
+    const sauces = [...document.querySelectorAll('.sauce-' + id + ':checked')].map(x => x.value);
+    const sides = [...document.querySelectorAll('.side-' + id + ':checked')].map(x => x.value);
+const noSide = document.querySelector('.no-side-' + id + ':checked');
+    if(meats.length < 1 || meats.length > 4)
+      return alert('Elige entre 1 y 4 carnes.');
+
+    if(meats.includes('Nuggets') && meats.length !== 2)
+      return alert('Nuggets debe ir con una sola carne más.');
+
+    if(noSide && sides.length > 0)
+  return alert('Elige acompañamiento o Sin acompañamiento, no ambos.');
+if(sides.length === 0 && !noSide)
+  return alert('Elige Patata, Ensalada o Sin acompañamiento.');
+if(noSide) price += 2;
+
+    options = {meats, sauces, sides: sides.length ? sides : ['Sin acompañamiento']};
+  }
+
+  const key = id + '|' + size + '|' + JSON.stringify(options);
+  const old = cart.find(x => x.key === key);
+
+  if(old) old.qty++;
+  else cart.push({key, id, size, price, qty:1, options});
+
+  save();
 }
+
 function renderCartBar(){
  const n=cart.reduce((a,x)=>a+x.qty,0), t=cart.reduce((a,x)=>a+x.qty*x.price,0);
  document.getElementById('count').textContent=n; document.getElementById('barTotal').textContent=money(t);
@@ -117,7 +163,7 @@ function openCart(){
  const el=document.getElementById('cartItems');
  el.innerHTML=cart.length?cart.map((x,i)=>{
    const p=products.find(p=>p.id===x.id);
-   return `<div class="row"><div><b>${p.name}</b><div class="small">${x.size} · ${money(x.price)}</div></div><div><button onclick="chg(${i},-1)">−</button> ${x.qty} <button onclick="chg(${i},1)">+</button></div></div>`;
+   return `<div class="row"><div><b>${p.name}</b><div class="small">${x.size} · ${money(x.price)}</div>${x.options ? '<div class="small">Carne: ' + x.options.meats.join(', ') + '<br>Salsas: ' + (x.options.sauces.join(', ') || 'Sin salsa') + '<br>Acompañamiento: ' + x.options.sides.join(', ') + '</div>' : ''}</div><div><button onclick="chg(${i},-1)">-</button> ${x.qty} <button onclick="chg(${i},1)">+</button></div></div>`;
  }).join(''):'<p>Tu carrito está vacío.</p>';
  const t=cart.reduce((a,x)=>a+x.qty*x.price,0); document.getElementById('total').textContent=money(t);
  document.getElementById('modal').classList.add('open');
@@ -135,7 +181,7 @@ function sendOrder(){
  const payment=document.getElementById('payment').value;
 const delivery = document.getElementById("type").selectedIndex === 0 ? Number(document.getElementById("zone").value) : 2;const finalTotal = total + delivery;
  if(type==='Entrega a domicilio'&&!address) return alert('Escribe la dirección de entrega.');
- const lines=cart.map(x=>{const p=products.find(p=>p.id===x.id);return `• ${x.qty}x ${p.name} (${x.size}) = ${money(x.qty*x.price)}`;}).join('%0A');
+ const lines=cart.map(x=>{const p=products.find(p=>p.id===x.id);const details=x.options?'%0ACarne: '+x.options.meats.join(', ')+'%0ASalsas: '+(x.options.sauces.join(', ')||'Sin salsa')+'%0AAcompañamiento: '+x.options.sides.join(', '):'';return `• ${x.qty}x ${p.name} (${x.size}) = ${money(x.qty*x.price)}${details}`;}).join('%0A');
  const note = document.getElementById('orderNote').value.trim();
 const msg = '*NUEVO PEDIDO - MARKHOR*%0A' + lines + '%0A%0ATotal: ' + money(finalTotal) + '%0ANombre: ' + name + '%0ATeléfono: ' + phone + '%0ATipo: ' + type + '%0ADirección: ' + address + '%0APago: ' + payment + '%0ANotas: ' + note;
  window.open('https://wa.me/34614809001?text=' + encodeURIComponent(msg), '_blank');
