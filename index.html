@@ -181,10 +181,23 @@ function sendOrder(){
  const payment=document.getElementById('payment').value;
 const delivery = document.getElementById("type").selectedIndex === 0 ? Number(document.getElementById("zone").value) : 2;const finalTotal = total + delivery;
  if(type==='Entrega a domicilio'&&!address) return alert('Escribe la dirección de entrega.');
- const lines=cart.map(x=>{const p=products.find(p=>p.id===x.id);const details=x.options?'%0ACarne: '+x.options.meats.join(', ')+'%0ASalsas: '+(x.options.sauces.join(', ')||'Sin salsa')+'%0AAcompañamiento: '+x.options.sides.join(', '):'';return `• ${x.qty}x ${p.name} (${x.size}) = ${money(x.qty*x.price)}${details}`;}).join('%0A');
- const note = document.getElementById('orderNote').value.trim();
-const msg = '*NUEVO PEDIDO - MARKHOR*%0A' + lines + '%0A%0ATotal: ' + money(finalTotal) + '%0ANombre: ' + name + '%0ATeléfono: ' + phone + '%0ATipo: ' + type + '%0ADirección: ' + address + '%0APago: ' + payment + '%0ANotas: ' + note;
- window.open('https://wa.me/34614809001?text=' + encodeURIComponent(msg), '_blank');
+ 
+const lines = cart.map(x => {
+  const p = products.find(p => p.id === x.id);
+  const details = x.options
+    ? '\nCarne: ' + x.options.meats.join(', ') +
+      '\nSalsas: ' + (x.options.sauces.join(', ') || 'Sin salsa') +
+      '\nAcompañamiento: ' + x.options.sides.join(', ')
+    : '';
+  return `• ${x.qty}x ${p.name} (${x.size}) = ${money(x.qty*x.price)}${details}`;
+}).join('\n');
+
+const note = document.getElementById('orderNote').value.trim();
+
+const msg = `*NUEVO PEDIDO - MARKHOR*\n${lines}\n\nTotal: ${money(finalTotal)}\nNombre: ${name}\nTeléfono: ${phone}\nTipo: ${type}\nDirección: ${address}\nPago: ${payment}\nNotas: ${note}`;
+
+window.open('https://wa.me/34614809001?text=' + encodeURIComponent(msg), '_blank');
+
 }
 document.getElementById('search').addEventListener('input',()=>renderMenu());
 renderTabs(); renderMenu(cats[0]); renderCartBar();
