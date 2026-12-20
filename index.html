@@ -126,7 +126,7 @@ function add(id){
   const sel = document.getElementById('opt-' + id);
   const size = sel.value;
   let price = Number(sel.selectedOptions[0].dataset.price);
-  let options = {};
+  let options = null;
 
   if(p.cat === 'Taco Frances'){
     const meats = [...document.querySelectorAll('.meat-' + id + ':checked')].map(x => x.value);
@@ -165,7 +165,7 @@ function openCart(){
  const el=document.getElementById('cartItems');
  el.innerHTML=cart.length?cart.map((x,i)=>{
    const p=products.find(p=>p.id===x.id);
-   return `<div class="row"><div><b>${p.name}</b><div class="small">${x.size} · ${money(x.price)}</div>${x.options ? '<div class="small">Carne: ' + x.options.meats.join(', ') + '<br>Salsas: ' + (x.options.sauces.join(', ') || 'Sin salsa') + '<br>Acompañamiento: ' + x.options.sides.join(', ') + '</div>' : ''}</div><div><button onclick="chg(${i},-1)">-</button> ${x.qty} <button onclick="chg(${i},1)">+</button></div></div>`;
+   return `<div class="row"><div><b>${p.name}</b><div class="small">${x.size} · ${money(x.price)}</div>${x.options && x.options.meats ? '<div class="small">Carne: ' + x.options.meats.join(', ') + '<br>Salsas: ' + (x.options.sauces.join(', ') || 'Sin salsa') + '<br>Acompañamiento: ' + x.options.sides.join(', ') + '</div>' : ''}</div><div><button onclick="chg(${i},-1)">-</button> ${x.qty} <button onclick="chg(${i},1)">+</button></div></div>`;
  }).join(''):'<p>Tu carrito está vacío.</p>';
  updateDelivery();
  document.getElementById('modal').classList.add('open');
@@ -200,7 +200,7 @@ function sendOrder(){
  
 const lines = cart.map(x => {
   const p = products.find(p => p.id === x.id);
-  const details = x.options
+  const details = x.options && x.options.meats
     ? '\nCarne: ' + x.options.meats.join(', ') +
       '\nSalsas: ' + (x.options.sauces.join(', ') || 'Sin salsa') +
       '\nAcompañamiento: ' + x.options.sides.join(', ')
