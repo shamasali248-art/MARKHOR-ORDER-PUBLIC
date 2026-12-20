@@ -48,6 +48,8 @@ input,textarea{width:100%;padding:12px;border:1px solid #ccd7da;border-radius:11
  <div class="sheet">
   <h2>Tu pedido</h2>
   <div id="cartItems"></div>
+  <div class="small">Subtotal: <span id="subtotal">0.00 €</span></div>
+  <div class="small">Gastos de entrega: <span id="deliveryCost">2.00 €</span></div>
   <div class="total">Total: <span id="total">0.00 €</span></div>
   <hr>
   <h3>Datos del pedido</h3>
@@ -55,15 +57,15 @@ input,textarea{width:100%;padding:12px;border:1px solid #ccd7da;border-radius:11
   <label>Teléfono</label><input id="phone" placeholder="Tu teléfono">
   <label>Dirección de entrega</label><textarea id="address" rows="2" placeholder="Calle, número, piso..."></textarea>
   <label>Tipo</label>
-  <select id="type" style="width:100%;margin:5px 0 10px"><option>Entrega a domicilio</option><option>Recoger en local</option></select>
+  <select id="type" onchange="updateDelivery()" style="width:100%;margin:5px 0 10px"><option>Entrega a domicilio</option><option>Recoger en local (gratis)</option></select>
   <label>Pago</label>
   <label>Zona de entrega</label>
-<select id="zone" style="width:100%;margin:5px 0 10px">
+<select id="zone" onchange="updateDelivery()" style="width:100%;margin:5px 0 10px">
 <option value="2">Dentro de Llíria - 2€</option>
 <option value="4">Fuera de zona - 4€</option>
 </select>
   <select id="payment" style="width:100%;margin:5px 0 10px"><option>Efectivo</option><option>Tarjeta al recibir</option></select>
-  <div class="small">Servicio a domicilio dentro de Llíria · pedido mínimo 10 €.</div>
+  <div class="small">Recogida en local gratis · Servicio a domicilio dentro de Llíria · pedido mínimo a domicilio 10 €.</div>
   <button class="primary" onclick="sendOrder()">Enviar pedido por WhatsApp</button>
   <label>Notas del pedido (opcional)</label>
 <textarea id="orderNote" rows="2" placeholder="¿Alguna petición especial?"></textarea>
@@ -165,21 +167,35 @@ function openCart(){
    const p=products.find(p=>p.id===x.id);
    return `<div class="row"><div><b>${p.name}</b><div class="small">${x.size} · ${money(x.price)}</div>${x.options ? '<div class="small">Carne: ' + x.options.meats.join(', ') + '<br>Salsas: ' + (x.options.sauces.join(', ') || 'Sin salsa') + '<br>Acompañamiento: ' + x.options.sides.join(', ') + '</div>' : ''}</div><div><button onclick="chg(${i},-1)">-</button> ${x.qty} <button onclick="chg(${i},1)">+</button></div></div>`;
  }).join(''):'<p>Tu carrito está vacío.</p>';
- const t=cart.reduce((a,x)=>a+x.qty*x.price,0); document.getElementById('total').textContent=money(t);
+ updateDelivery();
  document.getElementById('modal').classList.add('open');
 }
 function closeCart(){document.getElementById('modal').classList.remove('open')}
 function chg(i,d){cart[i].qty+=d;if(cart[i].qty<=0)cart.splice(i,1);save();openCart()}
+function deliveryCharge(){
+ return document.getElementById('type').value==='Entrega a domicilio' ? Number(document.getElementById('zone').value) : 0;
+}
+function updateDelivery(){
+ const isDelivery=document.getElementById('type').value==='Entrega a domicilio';
+ document.getElementById('zone').disabled=!isDelivery;
+ document.getElementById('address').disabled=!isDelivery;
+ const subtotal=cart.reduce((a,x)=>a+x.qty*x.price,0);
+ const delivery=deliveryCharge();
+ document.getElementById('subtotal').textContent=money(subtotal);
+ document.getElementById('deliveryCost').textContent=delivery===0?'Gratis':money(delivery);
+ document.getElementById('total').textContent=money(subtotal+delivery);
+}
 function sendOrder(){
  if(!cart.length) return alert('Añade algún producto.');
  const total=cart.reduce((a,x)=>a+x.qty*x.price,0);
- if(total<10) return alert('El pedido mínimo a domicilio es 10 €.');
  const name=document.getElementById('customer').value.trim();
  const phone=document.getElementById('phone').value.trim();
  const address=document.getElementById('address').value.trim();
  const type=document.getElementById('type').value;
  const payment=document.getElementById('payment').value;
-const delivery = document.getElementById("type").selectedIndex === 0 ? Number(document.getElementById("zone").value) : 2;const finalTotal = total + delivery;
+ if(type==='Entrega a domicilio'&&total<10) return alert('El pedido mínimo a domicilio es 10 €.');
+ const delivery=deliveryCharge();
+ const finalTotal=total+delivery;
  if(type==='Entrega a domicilio'&&!address) return alert('Escribe la dirección de entrega.');
  
 const lines = cart.map(x => {
@@ -194,7 +210,7 @@ const lines = cart.map(x => {
 
 const note = document.getElementById('orderNote').value.trim();
 
-const msg = `*NUEVO PEDIDO - MARKHOR*\n${lines}\n\nTotal: ${money(finalTotal)}\nNombre: ${name}\nTeléfono: ${phone}\nTipo: ${type}\nDirección: ${address}\nPago: ${payment}\nNotas: ${note}`;
+const msg = `*NUEVO PEDIDO - MARKHOR*\n${lines}\n\nSubtotal: ${money(total)}\nGastos de entrega: ${delivery===0?'Gratis':money(delivery)}\nTotal: ${money(finalTotal)}\nNombre: ${name}\nTeléfono: ${phone}\nTipo: ${type}\nDirección: ${type==='Entrega a domicilio'?address:'Recoger en local'}\nPago: ${payment}\nNotas: ${note}`;
 
 window.open('https://wa.me/34614809001?text=' + encodeURIComponent(msg), '_blank');
 
